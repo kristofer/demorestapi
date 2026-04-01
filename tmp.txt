@@ -1,7 +1,0 @@
-#echo "# demorestapi" >> README.md
-git init
-git add .
-git commit -m "first commit of claude gen'd demo"
-git branch -M main
-git remote add origin https://github.com/kristofer/demorestapi.git
-git push -u origin main

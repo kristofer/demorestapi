@@ -8,6 +8,7 @@ Here's how to use them:
 python3 -m venv venv
 source venv/bin/activate  # On Windows: venv\Scripts\activate
 pip install -r requirements.txt
+## okay, to seed the db before the app runs.
 python seed.py          # creates library.db with 6 authors / 21 books
 python app.py           # starts on http://localhost:8000
 ```
