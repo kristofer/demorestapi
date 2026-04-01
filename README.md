@@ -39,4 +39,24 @@ curl -s -X POST http://localhost:8000/books \
 - Full CRUD on both resources
 - FastAPI's `/docs` (Swagger UI) also works out of the box at `http://localhost:8000/docs`
 
+**Model Diagram (Mermaid ERD):**
+```mermaid
+erDiagram
+  AUTHORS ||--o{ BOOKS : has
+
+  AUTHORS {
+    int id PK
+    string name
+    text bio
+  }
+
+  BOOKS {
+    int id PK
+    string title
+    int year
+    string genre
+    int author_id FK
+  }
+```
+
 This setup gives you a complete, real-world example of a RESTful API with FastAPI, SQLAlchemy, and SQLite, along with a handy visual tester to explore the endpoints.
