@@ -91,23 +91,23 @@
   /* ── Main ── */
   main {
     grid-area: main;
-    display: grid; grid-template-rows: 1fr 1fr;
+    display: grid; grid-template-rows: auto minmax(0, 1fr);
     overflow: hidden;
   }
   .request-panel, .response-panel {
     display: flex; flex-direction: column;
     overflow: hidden;
-    padding: 20px 24px;
+    padding: 14px 16px;
   }
   .request-panel { border-bottom: 1px solid var(--border); }
 
   .panel-title {
     font-size: 11px; font-weight: 700; letter-spacing: 2px;
     text-transform: uppercase; color: var(--muted);
-    margin-bottom: 14px;
+    margin-bottom: 10px;
   }
   .url-bar {
-    display: flex; gap: 8px; margin-bottom: 14px;
+    display: flex; gap: 8px; margin-bottom: 10px;
   }
   .url-bar .method-display {
     background: var(--card); border: 1px solid var(--border);
@@ -131,16 +131,20 @@
   .send-btn:hover { background: #00b896; }
   .send-btn:active { transform: scale(0.98); }
 
-  .body-section { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+  .body-section { flex: none; display: flex; flex-direction: column; min-height: 0; }
   .body-label {
     font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase;
-    color: var(--muted); margin-bottom: 6px;
+    color: var(--muted); margin-bottom: 4px;
   }
   textarea.body-input {
-    flex: 1; background: var(--card); border: 1px solid var(--border);
+    flex: none; background: var(--card); border: 1px solid var(--border);
     color: #a8d4b8; padding: 12px; border-radius: 6px;
-    font-family: var(--mono); font-size: 12px; resize: none;
-    min-height: 80px;
+    font-family: var(--mono); font-size: 12px; resize: vertical;
+    line-height: 1.5;
+    height: calc(1.5em * 8 + 24px);
+    max-height: calc(1.5em * 8 + 24px);
+    min-height: calc(1.5em * 8 + 24px);
+    overflow-y: auto;
   }
   textarea.body-input:focus { outline: none; border-color: var(--teal); }
 
@@ -170,7 +174,7 @@
 
   /* curl box */
   .curl-row {
-    margin-bottom: 12px;
+    margin-bottom: 8px;
     display: flex; align-items: center; gap: 8px;
   }
   .curl-box {
@@ -348,8 +352,9 @@ async function sendRequest() {
   if (!url) return;
 
   const start = performance.now();
-  const opts = { method, headers: { "Content-Type": "application/json" } };
+  const opts = { method, headers: { "Accept": "application/json" } };
   if (["POST", "PUT"].includes(method) && rawBody) {
+    opts.headers["Content-Type"] = "application/json";
     opts.body = rawBody;
   }
 
@@ -364,12 +369,20 @@ async function sendRequest() {
     badge.className = "status-badge " + (res.ok ? "status-2xx" : res.status >= 500 ? "status-5xx" : "status-4xx");
     document.getElementById("timingDisplay").textContent = `${ms} ms`;
 
-    let text = await res.text();
+    const text = await res.text();
+    const contentType = (res.headers.get("content-type") || "").toLowerCase();
+    const looksLikeJson = /^[\s\n\r]*[\[{]/.test(text);
+
+    // Always show the raw payload first; replace with pretty JSON if parse succeeds.
+    rb.textContent = text || "(empty body)";
+
     try {
-      const obj = JSON.parse(text);
-      rb.innerHTML = syntaxHighlight(JSON.stringify(obj, null, 2));
+      if (contentType.includes("application/json") || looksLikeJson) {
+        const obj = JSON.parse(text);
+        rb.textContent = JSON.stringify(obj, null, 2);
+      }
     } catch {
-      rb.textContent = text || "(empty body)";
+      // Keep raw text on parse failure.
     }
   } catch (err) {
     document.getElementById("statusBadge").textContent = "Error";
@@ -377,19 +390,6 @@ async function sendRequest() {
     rb.textContent = `Network error: ${err.message}\n\nMake sure the API is running at ${document.getElementById("baseUrl").value}`;
   }
 }
-
-function syntaxHighlight(json) {
-  return json.replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?|[{}\[\],:])/g, match => {
-    if (/^".*":$/.test(match)) return `<span class="j-key">${esc(match)}</span>`;
-    if (/^"/.test(match))      return `<span class="j-str">${esc(match)}</span>`;
-    if (/true|false/.test(match)) return `<span class="j-bool">${match}</span>`;
-    if (/null/.test(match))    return `<span class="j-null">${match}</span>`;
-    if (/[{}\[\],:]/.test(match)) return `<span class="j-punct">${match}</span>`;
-    return `<span class="j-num">${match}</span>`;
-  });
-}
-
-function esc(s) { return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
 function copyCurl() {
   const txt = document.getElementById("curlBox").textContent;

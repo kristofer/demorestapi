@@ -1,9 +1,11 @@
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy import create_engine, Column, Integer, String, ForeignKey, Text
 from sqlalchemy.orm import declarative_base, relationship, Session, sessionmaker
 from pydantic import BaseModel
 from typing import Optional
+from pathlib import Path
 import uvicorn
 
 # ── Database setup ────────────────────────────────────────────────────────────
@@ -82,6 +84,18 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.get("/api-tester", tags=["Utility"])
+def get_api_tester():
+    tester_path = Path(__file__).resolve().parent / "api_tester.html"
+    if not tester_path.exists():
+        raise HTTPException(status_code=404, detail="api_tester.html not found")
+    return FileResponse(
+        tester_path,
+        media_type="text/html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate"},
+    )
 
 
 # ── Author routes ─────────────────────────────────────────────────────────────
