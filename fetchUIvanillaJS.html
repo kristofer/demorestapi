@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Library Fetch UI</title>
+  <link rel="stylesheet" href="koley.css">
+</head>
+<body>
+  <h1>Library Browser</h1>
+  <p>Pick an author to see their books. This page uses vanilla JavaScript and the Fetch API.</p>
+
+  <label for="baseUrl"><strong>API Base URL</strong></label>
+  <input id="baseUrl" type="text" value="http://localhost:8000" aria-label="API Base URL">
+
+  <h2>Authors</h2>
+  <button id="loadAuthorsBtn" type="button">Load Authors</button>
+  <p id="authorsStatus"></p>
+  <ul id="authorsList"></ul>
+
+  <h2>Books By Selected Author</h2>
+  <p id="selectedAuthor"></p>
+  <p id="booksStatus"></p>
+  <ul id="booksList"></ul>
+
+  <script>
+    const baseUrlInput = document.getElementById('baseUrl');
+    const loadAuthorsBtn = document.getElementById('loadAuthorsBtn');
+    const authorsStatus = document.getElementById('authorsStatus');
+    const booksStatus = document.getElementById('booksStatus');
+    const authorsList = document.getElementById('authorsList');
+    const booksList = document.getElementById('booksList');
+    const selectedAuthor = document.getElementById('selectedAuthor');
+
+    function getBaseUrl() {
+      return baseUrlInput.value.trim().replace(/\/$/, '');
+    }
+
+    function clearBooksView() {
+      booksList.innerHTML = '';
+      booksStatus.textContent = '';
+      selectedAuthor.textContent = '';
+    }
+
+    async function loadAuthors() {
+      clearBooksView();
+      authorsList.innerHTML = '';
+      authorsStatus.textContent = 'Loading authors...';
+
+      try {
+        const response = await fetch(`${getBaseUrl()}/authors`);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const authors = await response.json();
+        if (!Array.isArray(authors) || authors.length === 0) {
+          authorsStatus.textContent = 'No authors found.';
+          return;
+        }
+
+        authorsStatus.textContent = `Loaded ${authors.length} author(s).`;
+
+        authors.forEach((author) => {
+          const li = document.createElement('li');
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = `${author.name} (id: ${author.id})`;
+          button.addEventListener('click', () => loadBooksForAuthor(author));
+          li.appendChild(button);
+          authorsList.appendChild(li);
+        });
+      } catch (error) {
+        authorsStatus.textContent = `Could not load authors: ${error.message}`;
+      }
+    }
+
+    async function loadBooksForAuthor(author) {
+      booksList.innerHTML = '';
+      booksStatus.textContent = 'Loading books...';
+      selectedAuthor.textContent = `Selected author: ${author.name} (id: ${author.id})`;
+
+      try {
+        const response = await fetch(`${getBaseUrl()}/authors/${author.id}/books`);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const books = await response.json();
+        if (!Array.isArray(books) || books.length === 0) {
+          booksStatus.textContent = 'No books for this author.';
+          return;
+        }
+
+        booksStatus.textContent = `Loaded ${books.length} book(s).`;
+
+        books.forEach((book) => {
+          const li = document.createElement('li');
+          const year = book.year ?? 'n/a';
+          const genre = book.genre ?? 'n/a';
+          li.textContent = `${book.title} (${year}) - ${genre}`;
+          booksList.appendChild(li);
+        });
+      } catch (error) {
+        booksStatus.textContent = `Could not load books: ${error.message}`;
+      }
+    }
+
+    loadAuthorsBtn.addEventListener('click', loadAuthors);
+  </script>
+</body>
+</html>
